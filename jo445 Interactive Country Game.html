@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flag Match · lives & fireworks</title>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Google Font & Font Awesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1b2f44 0%, #2a4b63 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        /* ---- fireworks canvas ---- */
+        #fireworks-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        .game-wrapper {
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(8px);
+            border-radius: 56px;
+            padding: 28px 25px 35px;
+            box-shadow: 0 30px 50px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            position: relative;
+            z-index: 10;
+        }
+        h1 {
+            font-weight: 700;
+            font-size: 2.5rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #f6d365, #fda085);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 2px;
+        }
+        h1 i {
+            background: #f6d365;
+            padding: 10px 16px;
+            border-radius: 60px;
+            font-size: 1.6rem;
+            -webkit-text-fill-color: #1b2f44;
+            color: #1b2f44;
+            background: #f6d365;
+            box-shadow: 0 4px 12px rgba(246, 211, 101, 0.4);
+        }
+        .subtitle {
+            text-align: center;
+            color: #d4e3ed;
+            font-weight: 400;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.15);
+            padding: 4px 16px;
+            border-radius: 60px;
+            display: inline-block;
+            backdrop-filter: blur(2px);
+            font-size: 0.9rem;
+            letter-spacing: 0.3px;
+        }
+        h2 {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1f4053;
+            margin: 18px 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .radio-buttons, .board-size-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px 28px;
+            background: rgba(255,255,255,0.3);
+            padding: 10px 24px;
+            border-radius: 60px;
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .radio-buttons div, .board-size-options div {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .radio-buttons input[type="radio"], 
+        .board-size-options input[type="radio"] {
+            accent-color: #f5a623;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+        .radio-buttons label, .board-size-options label {
+            font-weight: 600;
+            color: #1a3343;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .board-size-options-container {
+            margin: 6px 0 12px;
+            text-align: center;
+        }
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(2px);
+            padding: 8px 20px;
+            border-radius: 60px;
+            margin: 12px 0 8px;
+            border: 1px solid rgba(255,255,255,0.5);
+            gap: 12px;
+        }
+        .lives-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            color: #1f4053;
+            font-size: 1.2rem;
+        }
+        .lives-display i {
+            color: #e74c3c;
+            font-size: 1.3rem;
+        }
+        .lives-display .lives-number {
+            background: #1f4053;
+            color: white;
+            padding: 2px 14px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            min-width: 30px;
+            text-align: center;
+        }
+        .match-count {
+            font-weight: 600;
+            color: #1f4053;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .match-count i {
+            color: #2a7f9c;
+        }
+        .gameBoardContainer {
+            display: grid;
+            gap: 14px;
+            max-width: 820px;
+            margin: 16px auto 10px;
+            padding: 6px;
+        }
+        .country-card {
+            background: white;
+            border-radius: 28px;
+            padding: 12px 6px;
+            box-shadow: 0 8px 18px rgba(0, 20, 30, 0.08), 0 2px 8px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            border: 4px solid #eef3f8;
+            cursor: pointer;
+            text-align: center;
+            min-height: 120px;
+            word-break: break-word;
+            background: #fffffffa;
+        }
+        .country-card:hover:not(.matched) {
+            transform: translateY(-4px);
+            border-color: #b6d4e3;
+            box-shadow: 0 14px 28px rgba(0, 30, 50, 0.12);
+        }
+        .country-card img {
+            max-width: 100%;
+            height: auto;
+            max-height: 80px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: #f0f6fa;
+            padding: 4px;
+        }
+        .country-card div {
+            font-weight: 600;
+            color: #1a3343;
+            line-height: 1.3;
+            margin-top: 4px;
+            font-size: 0.9rem;
+        }
+        .country-card.selected {
+            border-color: #f39c12 !important;
+            background: #fff3d6;
+            transform: scale(1.02);
+            box-shadow: 0 0 0 5px rgba(243, 156, 18, 0.25);
+        }
+        .country-card.matched {
+            border-color: #2ecc71 !important;
+            background: #e2f4e8;
+            opacity: 0.85;
+            cursor: default;
+            box-shadow: 0 0 0 4px rgba(46, 204, 113, 0.15);
+        }
+        .country-card.matched:hover {
+            transform: none;
+        }
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 16px 24px;
+            margin: 18px 0 8px;
+        }
+        .show-answers {
+            background: #1f4b62;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-radius: 60px;
+            box-shadow: 0 8px 18px rgba(26, 75, 100, 0.25);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .show-answers:hover {
+            background: #123a4e;
+            transform: scale(1.03);
+        }
+        .try-again-btn {
+            background: #2a7f9c;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 16px rgba(42, 127, 156, 0.3);
+        }
+        .try-again-btn:hover {
+            background: #1d647d;
+            transform: scale(1.02);
+        }
+        .congratulations {
+            background: linear-gradient(135deg, #f9e07f, #f8b56c);
+            color: #1f3a47;
+            font-weight: 700;
+            font-size: 1.4rem;
+            padding: 14px 28px;
+            border-radius: 80px;
+            display: none;
+            align-items: center;
+            gap: 16px;
+            margin: 12px auto 6px;
+            box-shadow: 0 10px 30px rgba(245, 166, 35, 0.3);
+            border: 2px solid #ffd966;
+        }
+        .game-over {
+            background: linear-gradient(135deg, #f5a0a0, #d36b6b);
+            color: #2d1a1a;
+            font-weight: 700;
+            font-size: 1.4rem;
+            padding: 14px 28px;
+            border-radius: 80px;
+            display: none;
+            align-items: center;
+            gap: 16px;
+            margin: 12px auto 6px;
+            box-shadow: 0 10px 30px rgba(200, 60, 60, 0.25);
+            border: 2px solid #f5a0a0;
+        }
+        .answers-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+            margin: 22px 0 6px;
+            background: rgba(255,255,255,0.25);
+            backdrop-filter: blur(2px);
+            border-radius: 40px;
+            padding: 18px 14px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .answer-card {
+            background: white;
+            border-radius: 28px;
+            padding: 14px 10px;
+            width: 140px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid #dde9f0;
+            transition: 0.2s;
+        }
+        .answer-card img {
+            width: 100%;
+            height: auto;
+            max-height: 70px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: #f0f6fa;
+            padding: 4px;
+            margin-top: 6px;
+        }
+        .answer-card strong { color: #1f4053; font-size: 0.9rem; }
+        .answer-card div { color: #2b5a72; font-size: 0.75rem; }
+        @media (max-width: 640px) {
+            .game-wrapper { padding: 18px 10px; }
+            h1 { font-size: 1.8rem; }
+            .radio-buttons, .board-size-options { border-radius: 30px; padding: 8px 12px; gap: 8px 12px; }
+            .country-card { min-height: 90px; padding: 8px; }
+            .gameBoardContainer { gap: 10px; }
+            .status-bar { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Fireworks Canvas -->
+<canvas id="fireworks-canvas"></canvas>
+
+<div class="game-wrapper">
+    <h1><i class="fas fa-flag"></i> Flag Match</h1>
+    <div style="text-align:center;"><span class="subtitle"><i class="fas fa-heart" style="color:#e74c3c;"></i>  lives · match & learn</span></div>
+
+    <h2><i class="fas fa-globe" style="color:#f5a623;"></i> Region</h2>
+    <div class="radio-buttons"></div>
+
+    <div class="board-size-options-container">
+        <h2><i class="fas fa-th"></i> Board size</h2>
+        <div class="board-size-options">
+            <div><input type="radio" name="boardSize" id="size4x2" value="4x2"><label for="size4x2">4×2</label></div>
+            <div><input type="radio" name="boardSize" id="size4x4" value="4x4"><label for="size4x4">4×4</label></div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="lives-display">
+            <i class="fas fa-heart"></i>
+            <span>Lives:</span>
+            <span class="lives-number" id="livesCount">0</span>
+        </div>
+        <div class="match-count"><i class="fas fa-check-circle"></i> <span id="matchCountText">0</span> matches</div>
+    </div>
+
+    <div class="gameBoardContainer"></div>
+
+    <div class="action-bar">
+        <button class="show-answers" style="display:none;"><i class="fas fa-eye"></i> Show answers</button>
+        <button class="try-again-btn" style="display:none;"><i class="fas fa-redo-alt"></i> Try Again</button>
+    </div>
+
+    <div class="congratulations"><i class="fas fa-trophy"></i> You win! 🎉</div>
+    <div class="game-over"><i class="fas fa-skull"></i> Game over · try again</div>
+    <div class="answers-container"></div>
+</div>
+
+<script>
+// ---- SINGLE FIREWORK (optimized, non-laggy) ----
+(function() {
+    const canvas = document.getElementById('fireworks-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let particles = [];
+    let animationId = null;
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+        constructor(x, y, color, speed, angle) {
+            this.x = x;
+            this.y = y;
+            this.color = color;
+            const a = angle !== undefined ? angle : Math.random() * Math.PI * 2;
+            const s = speed !== undefined ? speed : 4 + Math.random() * 4;
+            this.vx = Math.cos(a) * s;
+            this.vy = Math.sin(a) * s - 0.5;
+            this.alpha = 1;
+            this.decay = 0.015 + Math.random() * 0.015;
+            this.size = 4 + Math.random() * 4;
+            this.gravity = 0.05;
+            this.trail = [];
+            this.maxTrail = 5;
+        }
+        update() {
+            this.trail.push({ x: this.x, y: this.y });
+            if (this.trail.length > this.maxTrail) this.trail.shift();
+
+            this.vx *= 0.99;
+            this.vy += this.gravity;
+            this.x += this.vx;
+            this.y += this.vy;
+            this.alpha -= this.decay;
+            this.size *= 0.997;
+        }
+        draw(ctx) {
+            // trail
+            for (let i = 0; i < this.trail.length; i++) {
+                const t = this.trail[i];
+                const alpha = (i / this.trail.length) * this.alpha * 0.5;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, this.size * 0.4 * (i / this.trail.length), 0, Math.PI * 2);
+                ctx.fillStyle = this.color.replace('1)', alpha + ')');
+                ctx.fill();
+            }
+            // main particle
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = this.color.replace('1)', this.alpha + ')');
+            ctx.fill();
+            // glow
+            ctx.shadowColor = this.color;
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size * 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = this.color.replace('1)', this.alpha * 0.3 + ')');
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+        isDead() { return this.alpha <= 0 || this.size < 0.3; }
+    }
+
+    function spawnSingleFirework(x, y) {
+        const colors = [
+            'rgba(255, 80, 50, 1)', 'rgba(255, 200, 50, 1)', 'rgba(80, 255, 100, 1)',
+            'rgba(50, 200, 255, 1)', 'rgba(255, 50, 200, 1)', 'rgba(255, 255, 80, 1)',
+            'rgba(200, 100, 255, 1)', 'rgba(255, 150, 50, 1)'
+        ];
+        // main burst - 60 particles
+        const count = 60;
+        for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+            const speed = 3 + Math.random() * 5;
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            particles.push(new Particle(x, y, color, speed, angle));
+        }
+        // small inner sparkle
+        for (let i = 0; i < 15; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1 + Math.random() * 2;
+            const color = 'rgba(255, 255, 255, 1)';
+            const p = new Particle(x, y, color, speed, angle);
+            p.size = 1.5 + Math.random() * 2;
+            p.decay = 0.025 + Math.random() * 0.02;
+            p.gravity = 0.02;
+            particles.push(p);
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.update();
+            p.draw(ctx);
+            if (p.isDead()) {
+                particles.splice(i, 1);
+            }
+        }
+        if (particles.length > 0) {
+            animationId = requestAnimationFrame(animate);
+        } else {
+            animationId = null;
+        }
+    }
+
+    function startFirework() {
+        // clear any existing animation
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+        }
+        particles = [];
+        // center-ish, slightly randomized
+        const x = width * 0.3 + Math.random() * width * 0.4;
+        const y = height * 0.2 + Math.random() * height * 0.3;
+        spawnSingleFirework(x, y);
+        // add a second smaller one nearby after a delay
+        setTimeout(() => {
+            if (particles.length > 0) {
+                const x2 = x + (Math.random() - 0.5) * 200;
+                const y2 = y + (Math.random() - 0.5) * 150;
+                spawnSingleFirework(x2, y2);
+            }
+        }, 200);
+        if (!animationId) animate();
+    }
+
+    window.startFirework = startFirework;
+})();
+
+// ---- GAME LOGIC ----
+$(document).ready(function() {
+    const regions = { "Continents": ["Africa", "Asia", "Europe", "Americas", "Oceania"] };
+    const radioContainer = $('.radio-buttons');
+    const boardSizeOptionsContainer = $('.board-size-options-container');
+    const showAnswersButton = $('.show-answers');
+    const tryAgainButton = $('.try-again-btn');
+    const matchCountText = $('#matchCountText');
+    const livesSpan = $('#livesCount');
+    const congratulationsMessage = $('.congratulations');
+    const gameOverMessage = $('.game-over');
+    const gameBoardContainer = $('.gameBoardContainer');
+    const answersContainer = $('.answers-container');
+
+    let selectedRegion = null;
+    let boardSize = null;
+    let totalPairs = 0;
+    let matchCount = 0;
+    let cardsMatched = 0;
+    let firstCard = null;
+    let lives = 0;
+    let maxLives = 0;
+    let gameActive = true;
+    let lockBoard = false;
+
+    function updateLivesDisplay() {
+        livesSpan.text(lives);
+    }
+
+    function resetGameState() {
+        matchCount = 0;
+        cardsMatched = 0;
+        firstCard = null;
+        gameActive = true;
+        lockBoard = false;
+        matchCountText.text('0');
+        congratulationsMessage.hide();
+        gameOverMessage.hide();
+        answersContainer.empty();
+        
+        if (boardSize === '4x2') {
+            maxLives = 1;
+            lives = 1;
+        } else if (boardSize === '4x4') {
+            maxLives = 2;
+            lives = 2;
+        } else {
+            maxLives = 1;
+            lives = 1;
+        }
+        updateLivesDisplay();
+        tryAgainButton.show();
+    }
+
+    function loseLife() {
+        if (!gameActive) return;
+        lives--;
+        updateLivesDisplay();
+        if (lives <= 0) {
+            gameActive = false;
+            gameOverMessage.show();
+            $('.country-card').off('click');
+        }
+    }
+
+    function generateGameBoard(size) {
+        boardSize = size;
+        let [rows, cols] = size.split('x').map(Number);
+        if (size === "4x2") { rows = 2; cols = 4; }
+
+        gameBoardContainer.empty();
+        answersContainer.empty();
+        resetGameState();
+
+        totalPairs = (rows * cols) / 2;
+
+        fetch(`https://www.cs.kent.ac.uk/people/staff/yh/api/country-data/countries/region/${selectedRegion}`)
+            .then(response => response.json())
+            .then(countries => {
+                const shuffledCountries = countries.sort(() => 0.5 - Math.random()).slice(0, totalPairs);
+                let cards = [];
+                shuffledCountries.forEach(country => {
+                    cards.push({ type: 'flag', content: country.flag, name: country.name, capital: country.capital });
+                    cards.push({ type: 'name', content: `${country.name} · ${country.capital}`, name: country.name, capital: country.capital });
+                });
+                const shuffledCards = cards.sort(() => 0.5 - Math.random());
+
+                shuffledCards.forEach(card => {
+                    let cardHTML = card.type === 'flag' 
+                        ? `<div class="country-card" data-type="flag" data-name="${card.name}" data-capital="${card.capital}"><img src="${card.content}" alt="flag of ${card.name}" loading="lazy"/></div>`
+                        : `<div class="country-card" data-type="name" data-name="${card.name}" data-capital="${card.capital}"><div>${card.content}</div></div>`;
+                    gameBoardContainer.append(cardHTML);
+                });
+
+                gameBoardContainer.css({
+                    gridTemplateRows: `repeat(${rows}, 1fr)`,
+                    gridTemplateColumns: `repeat(${cols}, 1fr)`
+                });
+
+                showAnswersButton.show();
+                tryAgainButton.show();
+                $('.country-card').off('click').on('click', handleCardClick);
+            })
+            .catch(error => {
+                console.error('API error:', error);
+                gameBoardContainer.html('<p style="text-align:center;padding:30px;color:#a94442;"><i class="fas fa-exclamation-triangle"></i> Could not load data. Please try again.</p>');
+            });
+    }
+
+    function handleCardClick() {
+        if (!gameActive || lockBoard) return;
+        const $card = $(this);
+        if ($card.hasClass('matched') || $card.hasClass('selected')) return;
+
+        $card.addClass('selected');
+
+        if (!firstCard) {
+            firstCard = $card;
+        } else {
+            const secondCard = $card;
+            const firstName = firstCard.data('name');
+            const secondName = secondCard.data('name');
+
+            if (firstName === secondName) {
+                firstCard.addClass('matched');
+                secondCard.addClass('matched');
+                matchCount++;
+                cardsMatched++;
+                matchCountText.text(matchCount);
+                firstCard = null;
+
+                if (cardsMatched === totalPairs) {
+                    gameActive = false;
+                    congratulationsMessage.show();
+                    $('.country-card').off('click');
+                    // 🎆 FIREWORK!
+                    if (typeof window.startFirework === 'function') {
+                        window.startFirework();
+                    }
+                }
+            } else {
+                loseLife();
+                if (!gameActive) {
+                    firstCard.removeClass('selected');
+                    secondCard.removeClass('selected');
+                    firstCard = null;
+                    $('.country-card').off('click');
+                    return;
+                }
+                lockBoard = true;
+                const $first = firstCard;
+                const $second = secondCard;
+                setTimeout(() => {
+                    $first.removeClass('selected');
+                    $second.removeClass('selected');
+                    firstCard = null;
+                    lockBoard = false;
+                }, 450);
+            }
+        }
+    }
+
+    showAnswersButton.on('click', function() {
+        answersContainer.empty();
+        let displayed = new Set();
+        $('.country-card').each(function() {
+            const $card = $(this);
+            if (!$card.hasClass('matched')) {
+                const name = $card.data('name');
+                const capital = $card.data('capital') || '';
+                const type = $card.data('type');
+                if (!displayed.has(name)) {
+                    let imgSrc = '';
+                    if (type === 'flag') {
+                        imgSrc = $card.find('img').attr('src') || '';
+                    } else {
+                        const flagCard = $(`.country-card[data-name="${name}"][data-type="flag"]`);
+                        if (flagCard.length) imgSrc = flagCard.find('img').attr('src') || '';
+                    }
+                    const cardHtml = `
+                        <div class="answer-card">
+                            <strong>${name}</strong>
+                            <div>${capital}</div>
+                            <img src="${imgSrc}" alt="flag of ${name}" loading="lazy">
+                        </div>
+                    `;
+                    answersContainer.append(cardHtml);
+                    displayed.add(name);
+                }
+            }
+        });
+        if (answersContainer.children().length === 0) {
+            answersContainer.html('<div style="padding:16px;color:#1f4053;background:rgba(255,255,255,0.5);border-radius:60px;"><i class="fas fa-check-circle"></i> All matched! Great job.</div>');
+        }
+    });
+
+    tryAgainButton.on('click', function() {
+        if (selectedRegion && boardSize) {
+            generateGameBoard(boardSize);
+        } else {
+            alert('Please select a region and board size first.');
+        }
+    });
+
+    // region buttons
+    regions.Continents.forEach(region => {
+        const radioButton = `
+            <div>
+                <input type="radio" name="region" id="region_${region}" value="${region}">
+                <label for="region_${region}">${region}</label>
+            </div>
+        `;
+        radioContainer.append(radioButton);
+    });
+
+    $('input[name="region"]').on('change', function() {
+        selectedRegion = $(this).val();
+        boardSizeOptionsContainer.show();
+        $('input[name="boardSize"]').prop('checked', false);
+        showAnswersButton.hide();
+        tryAgainButton.hide();
+        gameBoardContainer.empty();
+        answersContainer.empty();
+        congratulationsMessage.hide();
+        gameOverMessage.hide();
+        matchCountText.text('0');
+        firstCard = null;
+        gameActive = false;
+        boardSize = null;
+        lives = 0;
+        maxLives = 0;
+        updateLivesDisplay();
+        $('.country-card').off('click');
+    });
+
+    $('input[name="boardSize"]').on('change', function() {
+        const size = $(this).val();
+        if (selectedRegion) {
+            boardSize = size;
+            generateGameBoard(size);
+        } else {
+            alert('Please select a region first.');
+            $(this).prop('checked', false);
+        }
+    });
+
+    // initial state
+    boardSizeOptionsContainer.hide();
+    showAnswersButton.hide();
+    tryAgainButton.hide();
+    congratulationsMessage.hide();
+    gameOverMessage.hide();
+    lives = 0;
+    maxLives = 0;
+    updateLivesDisplay();
+});
+</script>
+</body>
+</html>
